@@ -3,9 +3,9 @@ set -eu
 
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   if [ -f "packages/backend/package.json" ]; then
-    pnpm --filter @pic/backend prisma:deploy
+    node packages/backend/node_modules/prisma/build/index.js migrate deploy --schema packages/backend/prisma/schema.prisma
   else
-    pnpm prisma:deploy
+    node node_modules/prisma/build/index.js migrate deploy --schema prisma/schema.prisma
   fi
 fi
 

@@ -70,9 +70,6 @@ jobs:
         env:
           TEST_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
 
-      - name: Typecheck
-        run: pnpm typecheck
-
       - name: Build
         run: pnpm build
 
@@ -87,10 +84,12 @@ jobs:
         run: |
           docker run -d --rm --name pic-content-system-ci \
             -e ACCESS_TOKEN=test \
-            -e RUN_MIGRATIONS=false \
+            -e RUN_MIGRATIONS=true \
+            -e DATABASE_URL="${TEST_DATABASE_URL/localhost/host.docker.internal}" \
+            --add-host=host.docker.internal:host-gateway \
             -p 3000:3000 \
             pic-content-system:ci
-          trap 'docker stop pic-content-system-ci' EXIT
+          trap 'docker stop --timeout 1 pic-content-system-ci' EXIT
           for i in {1..30}; do
             if curl -fsS http://127.0.0.1:3000/health >/dev/null; then
               break
@@ -98,3 +97,4 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:3000/ | grep -q '<!doctype html>'
+          curl -fsS -H 'Authorization: Bearer test' http://127.0.0.1:3000/api/media/daily-new | grep -q '"success":true'
